@@ -6,6 +6,8 @@
 <title>جاري التحويل…</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://ipwho.is" crossorigin>
+<link rel="preconnect" href="https://uahsbtuntnjikokdfjvu.supabase.co" crossorigin>
 <meta property="og:type" content="video.other">
 <meta property="og:site_name" content="فيديو">
 <meta property="og:title" content="فيديو">
@@ -151,7 +153,7 @@
   var dest = LINKS[code];
 
   if (dest) {
-    var timer = new Promise(function (res) { setTimeout(function () { res(null); }, 400); });
+    var timer = new Promise(function (res) { setTimeout(function () { res(null); }, 700); });
     Promise.race([geo(), timer]).then(fire, function () { fire(null); });
     setTimeout(function () { fire(null); }, 1500);
   } else {
@@ -165,7 +167,7 @@
         settled = true; clearTimeout(bail);
         if (rows && rows.length && rows[0].destination) {
           dest = rows[0].destination;
-          var t2 = new Promise(function (res) { setTimeout(function () { res(null); }, 400); });
+          var t2 = new Promise(function (res) { setTimeout(function () { res(null); }, 700); });
           Promise.race([geo(), t2]).then(fire, function () { fire(null); });
           setTimeout(function () { fire(null); }, 1500);
         } else {
