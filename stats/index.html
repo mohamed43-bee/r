@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أرقام اللينك</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #101418; color: #e9eef3;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", sans-serif;
+    padding: 20px 16px 40px;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 19px; margin: 6px 0 16px; font-weight: 600; }
+  h2 { font-size: 15px; margin: 22px 0 8px; font-weight: 600; opacity: .8; }
+  input, button {
+    font: inherit; color: inherit; border-radius: 10px; border: 1px solid #2b3540;
+    background: #161c22; padding: 10px 12px;
+  }
+  input { width: 100%; }
+  button { background: #1f6f52; border-color: #2b8a67; font-weight: 600; }
+  button:active { transform: scale(.99); }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row input { flex: 1; }
+  .card { background: #161c22; border: 1px solid #232c35; border-radius: 12px; padding: 14px; margin-top: 10px; }
+  .big { font-size: 32px; font-weight: 700; line-height: 1.2; }
+  .muted { opacity: .6; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 6px 0; border-bottom: 1px solid #232c35; }
+  td:last-child { text-align: left; font-variant-numeric: tabular-nums; opacity: .85; }
+  .err { color: #e0a86a; font-size: 14px; margin-top: 10px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>أرقام اللينك</h1>
+
+  <div id="gate">
+    <p class="muted">اكتب الكود بتاعك عشان تشوف الأرقام.</p>
+    <div class="row">
+      <input id="secret" type="password" placeholder="الكود" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="go">عرض</button>
+    </div>
+    <div class="err hidden" id="gateErr"></div>
+  </div>
+
+  <div id="out" class="hidden">
+    <div class="card">
+      <div class="muted">إجمالي الفتحات</div>
+      <div class="big" id="total">—</div>
+      <div class="muted" id="today"></div>
+    </div>
+
+    <h2>آخر الأيام</h2>
+    <div class="card"><table id="byDay"></table></div>
+
+    <h2>البلد</h2>
+    <div class="card"><table id="byCountry"></table></div>
+
+    <h2>المدينة</h2>
+    <div class="card"><table id="byCity"></table></div>
+
+    <h2>الجهاز</h2>
+    <div class="card"><table id="byDevice"></table></div>
+
+    <h2>المتصفح / التطبيق</h2>
+    <div class="card"><table id="byBrowser"></table></div>
+
+    <h2>آخر الفتحات</h2>
+    <div class="card"><table id="recent"></table></div>
+
+    <h2>إضافة لينك</h2>
+    <div class="card">
+      <div class="row"><input id="nCode" placeholder="الكود، مثال v2" autocapitalize="off" spellcheck="false"></div>
+      <div class="row"><input id="nDest" placeholder="اللينك اللي هيحوّل عليه" autocapitalize="off" spellcheck="false"></div>
+      <div class="row"><input id="nLabel" placeholder="اسم للذكرى (اختياري)" autocapitalize="off" spellcheck="false"></div>
+      <div class="row"><button id="addBtn">أضف</button></div>
+      <div class="err hidden" id="addMsg"></div>
+    </div>
+
+    <div class="row"><button id="refresh" style="background:#232c35;border-color:#2b3540">تحديث</button></div>
+  </div>
+</div>
+<script>
+(function () {
+  var SB_URL = "https://uahsbtuntnjikokdfjvu.supabase.co";
+  var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVhaHNidHVudG5qaWtva2RmanZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwODczMTAsImV4cCI6MjExMjY2MzMxMH0.14ymwNmR7TZrixCmC4_6lCcH0-KiYNpk_TExn0YM8jE";
+  var secret = '';
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fill(id, rows, cols) {
+    var t = $(id);
+    if (!rows || !rows.length) { t.innerHTML = '<tr><td class="muted">مفيش بيانات</td><td></td></tr>'; return; }
+    t.innerHTML = rows.map(function (r) {
+      return '<tr><td>' + esc(r[cols[0]]) + '</td><td>' + esc(r[cols[1]]) + '</td></tr>';
+    }).join('');
+  }
+
+  function rpc(fn, body) {
+    return fetch(SB_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: {
+        'apikey': SB_KEY,
+        'Authorization': 'Bearer ' + SB_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json(); });
+  }
+
+  function load() {
+    rpc('link_stats', { p_secret: secret, p_code: null }).then(function (d) {
+      if (!d || d.error) {
+        $('gateErr').textContent = 'الكود غلط.';
+        $('gateErr').classList.remove('hidden');
+        $('out').classList.add('hidden');
+        return;
+      }
+      $('gate').classList.add('hidden');
+      $('out').classList.remove('hidden');
+      $('total').textContent = d.total || 0;
+      $('today').textContent = 'النهاردة: ' + (d.today || 0);
+      fill('byDay', d.by_day, ['d', 'n']);
+      fill('byCountry', d.by_country, ['country', 'n']);
+      fill('byCity', d.by_city, ['city', 'n']);
+      fill('byDevice', d.by_device, ['device', 'n']);
+      fill('byBrowser', d.by_browser, ['browser', 'n']);
+      var rec = (d.recent || []).map(function (r) {
+        var t = new Date(r.ts);
+        var when = isNaN(t) ? r.ts : t.toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' });
+        var where = [r.country, r.city].filter(Boolean).join(' / ') || '—';
+        return { a: when, b: where + ' · ' + (r.device || '—') + ' · ' + (r.browser || '—') };
+      });
+      fill('recent', rec, ['a', 'b']);
+      try { sessionStorage.setItem('r_secret', secret); } catch (e) {}
+    }).catch(function () {
+      $('gateErr').textContent = 'مش قادر أوصل. جرّب تاني.';
+      $('gateErr').classList.remove('hidden');
+    });
+  }
+
+  $('go').addEventListener('click', function () {
+    secret = $('secret').value.trim();
+    if (!secret) return;
+    load();
+  });
+  $('secret').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('go').click(); });
+  $('refresh').addEventListener('click', load);
+
+  $('addBtn').addEventListener('click', function () {
+    var code = $('nCode').value.trim();
+    var dest = $('nDest').value.trim();
+    var label = $('nLabel').value.trim();
+    $('addMsg').classList.add('hidden');
+    if (!code || !dest) { $('addMsg').textContent = 'اكتب الكود واللينك.'; $('addMsg').classList.remove('hidden'); return; }
+    rpc('link_add', { p_secret: secret, p_code: code, p_destination: dest, p_label: label || null }).then(function (d) {
+      if (d && d.ok) {
+        $('addMsg').textContent = 'اتضاف: ' + d.code;
+        $('addMsg').classList.remove('hidden');
+        $('nCode').value = ''; $('nDest').value = ''; $('nLabel').value = '';
+      } else {
+        $('addMsg').textContent = 'مش اتعمل. راجع الكود أو جرّب تاني.';
+        $('addMsg').classList.remove('hidden');
+      }
+    }).catch(function () {
+      $('addMsg').textContent = 'مش قادر أوصل. جرّب تاني.';
+      $('addMsg').classList.remove('hidden');
+    });
+  });
+
+  try {
+    var s = sessionStorage.getItem('r_secret');
+    if (s) { secret = s; $('secret').value = s; load(); }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
