@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جاري التحويل…</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="video.other">
+<meta property="og:site_name" content="فيديو">
+<meta property="og:title" content="فيديو">
+<meta property="og:description" content="اضغط لمشاهدة الفيديو">
+<meta property="og:url" content="https://mohamed43-bee.github.io/r/">
+<meta name="twitter:card" content="summary">
+<style>
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: #101418; color: #e9eef3;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", sans-serif;
+    display: grid; place-items: center; min-height: 100vh; padding: 24px;
+    text-align: center;
+  }
+  .box { max-width: 340px; }
+  .spin {
+    width: 26px; height: 26px; margin: 0 auto 18px;
+    border: 3px solid rgba(255,255,255,.18); border-top-color: #7cc4a5;
+    border-radius: 50%; animation: sp .8s linear infinite;
+  }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  p { margin: 0; font-size: 17px; line-height: 1.9; }
+  .sub { margin-top: 10px; font-size: 14px; opacity: .65; }
+  a { color: #7cc4a5; }
+  h1 { font-size: 20px; margin: 0 0 12px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="box" id="box">
+  <div class="spin" id="spin"></div>
+  <p id="msg">جاري التحويل…</p>
+  <p class="sub" id="manual" hidden><a id="mlink" href="#">اضغط هنا لو الصفحة ما فتحتش</a></p>
+</div>
+<script>
+(function () {
+  var SB_URL = "https://uahsbtuntnjikokdfjvu.supabase.co";
+  var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVhaHNidHVudG5qaWtva2RmanZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwODczMTAsImV4cCI6MjExMjY2MzMxMH0.14ymwNmR7TZrixCmC4_6lCcH0-KiYNpk_TExn0YM8jE";
+  var LINKS = {"v1": "https://www.facebook.com/share/v/1EerChAXRH/"};
+
+  var box = document.getElementById('box');
+  var msg = document.getElementById('msg');
+  var spin = document.getElementById('spin');
+  var manual = document.getElementById('manual');
+  var mlink = document.getElementById('mlink');
+
+  function getCode() {
+    var segs = location.pathname.split('/').filter(Boolean);
+    var code = '';
+    if (segs.length && segs[0].toLowerCase() === 'r') code = segs[1] || '';
+    else code = segs[0] || '';
+    try { code = decodeURIComponent(code); } catch (e) {}
+    code = (code || '').trim();
+    if (!code) {
+      var q = new URLSearchParams(location.search).get('c');
+      if (q) code = q.trim();
+    }
+    return code;
+  }
+
+  function fail(title, text) {
+    document.title = title;
+    box.innerHTML = '<h1>' + title + '</h1><p>' + text + '</p>';
+  }
+
+  function uaInfo(ua) {
+    var device = /Android/i.test(ua) ? 'android' : (/iPhone|iPad|iPod/i.test(ua) ? 'ios' : 'desktop');
+    var os = 'other';
+    if (/Android/i.test(ua)) os = 'Android';
+    else if (/iPhone|iPod/i.test(ua)) os = 'iOS';
+    else if (/iPad/i.test(ua)) os = 'iPadOS';
+    else if (/Windows/i.test(ua)) os = 'Windows';
+    else if (/Mac OS X|Macintosh/i.test(ua)) os = 'macOS';
+    else if (/Linux/i.test(ua)) os = 'Linux';
+    var br = 'other';
+    if (/Telegram/i.test(ua)) br = 'Telegram';
+    else if (/FBAN|FBAV|FB_IAB/i.test(ua)) br = 'Facebook';
+    else if (/Instagram/i.test(ua)) br = 'Instagram';
+    else if (/Edg\//i.test(ua)) br = 'Edge';
+    else if (/OPR\/|Opera/i.test(ua)) br = 'Opera';
+    else if (/SamsungBrowser/i.test(ua)) br = 'Samsung';
+    else if (/YaBrowser/i.test(ua)) br = 'Yandex';
+    else if (/Firefox\/|FxiOS/i.test(ua)) br = 'Firefox';
+    else if (/CriOS|Chrome\//i.test(ua)) br = 'Chrome';
+    else if (/Safari\//i.test(ua)) br = 'Safari';
+    return { device: device, os: os, browser: br };
+  }
+
+  function sbHeaders() {
+    return { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+  }
+
+  function geo() {
+    return fetch('https://ipwho.is/?fields=success,country,city', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.success !== false && j.country) return { country: j.country, city: j.city || null };
+        return null;
+      })
+      .catch(function () { return null; });
+  }
+
+  function log(p) {
+    try {
+      fetch(SB_URL + '/rest/v1/link_clicks', {
+        method: 'POST',
+        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+        body: JSON.stringify(p),
+        keepalive: true
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function go(dest) {
+    try { mlink.href = dest; manual.hidden = false; } catch (e) {}
+    location.replace(dest);
+  }
+
+  var code = getCode();
+  if (!code) {
+    fail('اللينك ناقص', 'افتح اللينك كامل زي ما اتبعتلك.');
+    return;
+  }
+
+  var info = uaInfo(navigator.userAgent);
+  var payload = {
+    code: code,
+    ua: navigator.userAgent,
+    referrer: document.referrer || null,
+    device: info.device,
+    os: info.os,
+    browser: info.browser
+  };
+
+  var fired = false;
+  function fire(g) {
+    if (fired) return;
+    fired = true;
+    if (g) { payload.country = g.country; payload.city = g.city; }
+    log(payload);
+    go(dest);
+  }
+
+  var dest = LINKS[code];
+
+  if (dest) {
+    var timer = new Promise(function (res) { setTimeout(function () { res(null); }, 400); });
+    Promise.race([geo(), timer]).then(fire, function () { fire(null); });
+    setTimeout(function () { fire(null); }, 1500);
+  } else {
+    // unknown code: ask the database once, then show the error page
+    var settled = false;
+    var bail = setTimeout(function () { if (!settled) { settled = true; notFound(); } }, 2500);
+    fetch(SB_URL + '/rest/v1/links?select=destination&code=eq.' + encodeURIComponent(code), { headers: sbHeaders(), cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (rows) {
+        if (settled) return;
+        settled = true; clearTimeout(bail);
+        if (rows && rows.length && rows[0].destination) {
+          dest = rows[0].destination;
+          var t2 = new Promise(function (res) { setTimeout(function () { res(null); }, 400); });
+          Promise.race([geo(), t2]).then(fire, function () { fire(null); });
+          setTimeout(function () { fire(null); }, 1500);
+        } else {
+          notFound();
+        }
+      })
+      .catch(function () {
+        if (settled) return;
+        settled = true; clearTimeout(bail); notFound();
+      });
+  }
+
+  function notFound() {
+    fail('اللينك مش موجود', 'يمكن اللينك اتكتب غلط، أو اتشال. راجع الرسالة اللي وصلك وافتح اللينك منها تاني.');
+  }
+})();
+</script>
+</body>
+</html>
